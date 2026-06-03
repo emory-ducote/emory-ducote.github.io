@@ -69,7 +69,7 @@ const projects = [
 ];
 
 const pages = {
-  experience: {
+  about: {
     title: `Hi there, I'm Emory`,
     content: `
       <p>I'm a <strong>robotics enthusiast</strong> who loves <strong>building</strong>, <strong>racing</strong>, and <strong>coding</strong> things that move. My journey has taken me from the <strong>University of Virginia</strong> to <strong>high-speed autonomous racing</strong> and now to <strong>underwater robotics research </strong>at UT Austin. I enjoy working on <strong>perception</strong>, <strong>planning</strong>, and <strong>control</strong> for robots, and I'm always looking for new ways to push technology forward.</p>
@@ -108,8 +108,8 @@ const pages = {
     title: 'Resume',
     content: `
       <div style="display:flex;flex-direction:column;align-items:center;">
-        <iframe src="resume.pdf" width="200%" height="700px" style="border:1px solid #ccc;max-width:2000px;"></iframe>
-        <a href="resume.pdf" download style="margin-top:1.5rem;font-size:1.15rem;padding:0.7rem 1.5rem;background:#232323;color:#fff;border-radius:6px;text-decoration:none;display:inline-block;">Download PDF</a>
+        <iframe src="resume.pdf" width="200%" height="700px" style="border:1px solid #252525;max-width:2000px;"></iframe>
+        <a href="resume.pdf" download style="margin-top:1.5rem;font-size:1.15rem;padding:0.7rem 1.5rem;background:#5b8dee;color:#fff;border-radius:6px;text-decoration:none;display:inline-block;font-family:inherit;font-weight:600;">Download PDF</a>
       </div>
     `
   }
@@ -143,7 +143,7 @@ function renderProjectPage(proj) {
           <h1>${project.title}</h1>
           <div class="project-desc">${html}</div>
           <img src="${project.image}" alt="${project.title}" class="project-thumb project-thumb-large" style="margin-bottom:2rem;">
-          <div style="font-size:1.1rem; color:#444; margin-top:0.5rem;">${project.imageDescription}</div>
+          <div class="image-caption">${project.imageDescription}</div>
           <button class="back-to-projects">Back to Projects</button>
         `;
         document.querySelector('.back-to-projects').onclick = () => renderPage('projects');
@@ -165,25 +165,6 @@ menu.addEventListener('click', (e) => {
   }
 });
 
-// Remove any existing Resume menu item to avoid duplicates
-const existingResume = Array.from(menu.children).find(li => li.getAttribute('data-page') === 'resume');
-if (existingResume) menu.removeChild(existingResume);
-
-// Find the Projects menu item
-const projectsMenuItem = Array.from(menu.children).find(li => li.getAttribute('data-page') === 'projects');
-
-// Create Resume menu item
-const resumeMenuItem = document.createElement('li');
-resumeMenuItem.textContent = 'Resume';
-resumeMenuItem.setAttribute('data-page', 'resume');
-
-// Insert Resume after Projects
-if (projectsMenuItem && projectsMenuItem.nextSibling) {
-  menu.insertBefore(resumeMenuItem, projectsMenuItem.nextSibling);
-} else {
-  menu.appendChild(resumeMenuItem);
-}
-
 hamburgerBtn.addEventListener('click', () => {
   menu.classList.toggle('open');
 });
@@ -196,7 +177,7 @@ window.addEventListener('click', (e) => {
 
 // On page load, check for hash and render project if present
 window.addEventListener('DOMContentLoaded', () => {
-  renderPage('experience');
+  renderPage('projects');
   const hash = window.location.hash.replace('#', '');
   if (hash && projects.some(p => p.page === hash)) {
     renderProjectPage(hash);
