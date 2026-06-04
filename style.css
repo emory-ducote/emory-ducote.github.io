@@ -43,8 +43,18 @@ body {
   align-items: center;
   justify-content: center;
   flex-direction: column;
+  gap: 0.6rem;
   margin-bottom: 1.6rem;
   width: 100%;
+}
+
+.logo-name {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--text-secondary);
+  text-align: center;
+  white-space: nowrap;
 }
 
 .logo-circle {
@@ -149,8 +159,8 @@ body {
 
 .body-content {
   padding: 3rem 4rem;
-  min-width: 600px;
-  max-width: 800px;
+  width: 800px;
+  max-width: calc(100vw - 240px);
   min-height: 70vh;
   margin-bottom: 2.5rem;
   display: flex;
