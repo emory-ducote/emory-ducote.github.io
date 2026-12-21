@@ -1,10 +1,10 @@
 <div style="text-align:center; margin: 1.5rem 0;">
-	<img src="../images/icm20948/icm20948.png" alt="ICM20948 IMU" style="width: 20%;" />
+	<img src="../images/icm20948/board.jpg" alt="ICM20948 IMU" style="width: 20%;" />
 </div>
 
 ## The ICM20948
 
-For intertial measurement, the truckbot uses a cheap, 9 degree-of-freedom sensor: the [ICM 20948](https://www.amazon.com/MusRock-ICM-20948-9-Axis-Motion-Sensor/dp/B0FR8DFLVT/ref=sr_1_3?channelId=500&clpRedir=Y&dib=eyJ2IjoiMSJ9.0qHGl37VwOCxZkWPrjJdCFvUaLsddWCtGMpN4pm5tbJFse_YhGFJ4qc7JVp8C33Skaa-2iic3S6Hw34hPhBqZVtBrsQzZjLz5FNT1HuOji7Mmdbq_sljXVtSv-XEODT252WZN0MAWU_JqY111iqLKwvnEQP_u_T5NgEkLcMfJXZD2pRKeVs8mK0jjkTeW1z5j7_GXouFnWW5-_h8wRDYlM7eNCdricbegi7APL8lCBo.3O518Q6Zi-ny3ChYkKfw2NDbNGYDZB5GYX1a_ANS1y4&dib_tag=se&keywords=icm-20948&plpRedirect=mhFallback&qid=1797813803&sr=8-3) ([datasheet](../images/icm20948/icm20948_datasheet.pdf)). It contains a gyroscope, accelerometer, and a magentometer. They are rated with several modes as follows:
+For intertial measurement, the truckbot uses a cheap, 9 degree-of-freedom sensor: the [ICM 20948](https://www.aliexpress.us/item/3256808441716384.html?src=google&src=google&albch=shopping&acnt=708-803-3821&isdl=y&slnk=&plac=&mtctp=&albbt=Google_7_shopping&aff_platform=google&aff_short_key=UneMJZVf&gclsrc=aw.ds&albagn=888888&ds_e_adid=&ds_e_matchtype=&ds_e_device=c&ds_e_network=x&ds_e_product_group_id=&ds_e_product_id=en3256808441716384&ds_e_product_merchant_id=5851713403&ds_e_product_country=US&ds_e_product_language=en&ds_e_product_channel=online&ds_e_product_store_id=&ds_url_v=2&albcp=20417933951&albag=&isSmbAutoCall=false&needSmbHouyi=false&gad_source=1&gad_campaignid=20422531327&gclid=CjwKCAiAuaPZBhBXEiwAYNuvuuZ6WBnMjkTtSVAKLnv704np4suhgvVJ4phPHYeCIKOAvZoIrTc3PBoCKJ8QAvD_BwE&gatewayAdapt=glo2usa) ([datasheet](../images/icm20948/icm20948_datasheet.pdf). It contains a gyroscope, accelerometer, and a magentometer. They are rated with several modes as follows:
 
 - Gyroscope: ±250, ±500, ±1000, or ±2000 dps
 - Accelerometer: ±2g, ±4g, ±8g, or ±16g 
@@ -24,6 +24,25 @@ We will be using the i2c interface to talk to the chip, the pi hat on top of our
 
 For interfacing with the chip, we use the [lgpio](#side_notes) library's built in i2c control. There is a particular sequence to start things up. Below we'll walk through the datasheet and corresponding snippets. All the code referenced below comes from the [icm 20948 package](https://github.com/emory-ducote/truckbot/tree/main/src/icm20948_driver) in the [truckbot code repository](https://github.com/emory-ducote/truckbot/tree/main).
 
+Every register access goes through two small helpers for error handling:
+
+```cpp
+void ICM20948::writeReg(uint8_t reg, uint8_t value) {
+    int rc = lgI2cWriteByteData(handle, reg, value);
+    if (rc < 0) {
+        throw std::runtime_error(fmt::format("I2C write to reg 0x{:02X} failed (lgpio error {})", reg, rc));
+    }
+}
+
+int ICM20948::readReg(uint8_t reg) {
+    int rc = lgI2cReadByteData(handle, reg);
+    if (rc < 0) {
+        throw std::runtime_error(fmt::format("I2C read of reg 0x{:02X} failed (lgpio error {})", reg, rc));
+    }
+    return rc;
+}
+```
+
 The datasheet fixes WHO_AM_I (register 0x00) at 0xEA, so we select the 0 register bank first then do the read. 
 
 <div style="text-align:center; margin: 1.5rem 0;">
@@ -33,12 +52,11 @@ The datasheet fixes WHO_AM_I (register 0x00) at 0xEA, so we select the 0 registe
 We check that the chip responds with the expected device ID.
 
 ```cpp
-lgI2cWriteByteData(handle, REG_BANK_SEL, 0x00);
-int whoAmI = lgI2cReadByteData(handle, WHO_AM_I);
+writeReg(REG_BANK_SEL, 0x00);
+int whoAmI = readReg(WHO_AM_I);
 if (whoAmI != DEVICE_ID) {
-    lgI2cClose(handle);
     throw std::runtime_error(fmt::format(
-        "No ICM20948 at I2C address 0x{:02X} (WHO_AM_I returned {}, expected 0x{:02X})",
+        "No ICM20948 at I2C address 0x{:02X} (WHO_AM_I returned {}, expected 0x{:02X}); check wiring with `i2cdetect -y 1`",
         device, whoAmI, DEVICE_ID));
 }
 ```
@@ -52,8 +70,8 @@ PWR_MGMT_1 bit 6 (DEVICE_RESET) wakes the chip from sleep.
 We read the register and write back with that bit cleared.
 
 ```cpp
-reg = lgI2cReadByteData(handle, PWR_MGMT_1);
-lgI2cWriteByteData(handle, PWR_MGMT_1, reg & 0b10111111);
+reg = readReg(PWR_MGMT_1);
+writeReg(PWR_MGMT_1, reg & 0b10111111);
 ```
 
 ACCEL_CONFIG and GYRO_CONFIG_1 are defined in bank 2. The datasheet specifies the bit fields for range selection and configuration.
@@ -69,9 +87,9 @@ ACCEL_CONFIG and GYRO_CONFIG_1 are defined in bank 2. The datasheet specifies th
 We write 0x1B to both: ±4g range with DLPF enabled for the accelerometer, ±500 dps for the gyroscope.
 
 ```cpp
-lgI2cWriteByteData(handle, REG_BANK_SEL, 0x20);   // bank 2
-lgI2cWriteByteData(handle, ACCEL_CONFIG, 0x1B);   // ±4g, DLPF on
-lgI2cWriteByteData(handle, GYRO_CONFIG_1, 0x1B);  // ±500 dps
+writeReg(REG_BANK_SEL, 0x20);   // bank 2
+writeReg(ACCEL_CONFIG, 0x1B);   // ±4g, DLPF on
+writeReg(GYRO_CONFIG_1, 0x1B);  // ±500 dps
 ```
 
 INT_PIN_CFG bit 1 (BYPASS_EN) routes the host I2C bus through the chip's internal master, letting us reach the magnetometer at 0x0C.
@@ -83,8 +101,8 @@ INT_PIN_CFG bit 1 (BYPASS_EN) routes the host I2C bus through the chip's interna
 We set this bit to enable the bypass mode.
 
 ```cpp
-lgI2cWriteByteData(handle, REG_BANK_SEL, 0x00);
-lgI2cWriteByteData(handle, INT_PIN_CFG, 0x02);   // BYPASS_EN
+writeReg(REG_BANK_SEL, 0x00);
+writeReg(INT_PIN_CFG, 0x02);   // BYPASS_EN
 ```
 
 I2C_MST_CTRL sets the master clock (345.6 kHz). USER_CTRL bit 5 (I2C_MST_EN) must be set before any SLV register takes effect.
@@ -96,11 +114,11 @@ I2C_MST_CTRL sets the master clock (345.6 kHz). USER_CTRL bit 5 (I2C_MST_EN) mus
 We configure the master clock and enable the internal I2C master.
 
 ```cpp
-lgI2cWriteByteData(handle, REG_BANK_SEL, 0x30);   // bank 3
-lgI2cWriteByteData(handle, I2C_MST_CTRL, 0x17);   // 345.6 kHz master clock
-lgI2cWriteByteData(handle, REG_BANK_SEL, 0x00);
-reg = lgI2cReadByteData(handle, USER_CTRL);
-lgI2cWriteByteData(handle, USER_CTRL, reg | 0b00100000);   // I2C_MST_EN
+writeReg(REG_BANK_SEL, 0x30);   // bank 3
+writeReg(I2C_MST_CTRL, 0x17);   // 345.6 kHz master clock
+writeReg(REG_BANK_SEL, 0x00);
+reg = readReg(USER_CTRL);
+writeReg(USER_CTRL, reg | 0b00100000);   // I2C_MST_EN
 ```
 
 The I2C_SLV0 registers control slave 0. We program it to auto-read 8 bytes from the magnetometer's XOUT block (register 0x11) at address 0x0C, so mag data arrives with every sensor sample.
@@ -112,10 +130,10 @@ The I2C_SLV0 registers control slave 0. We program it to auto-read 8 bytes from 
 We set up slave 0 to read the magnetometer automatically.
 
 ```cpp
-lgI2cWriteByteData(handle, REG_BANK_SEL, 0x30);
-lgI2cWriteByteData(handle, I2C_SLV0_ADDR, 0x8C);   // mag @ 0x0C, read
-lgI2cWriteByteData(handle, I2C_SLV0_REG, 0x11);    // XOUT block
-lgI2cWriteByteData(handle, I2C_SLV0_CTRL, 0x89);   // enable, 8-byte group read
+writeReg(REG_BANK_SEL, 0x30);
+writeReg(I2C_SLV0_ADDR, MAG_I2C_ADDR_READ);   // mag @ 0x0C, read
+writeReg(I2C_SLV0_REG, 0x11);    // XOUT block
+writeReg(I2C_SLV0_CTRL, 0x89);   // enable, 8-byte group read
 ```
 
 The ACCEL_XOUT_H block starts the sensor data registers. A single 12-byte read from this address returns accel X/Y/Z then gyro X/Y/Z.
@@ -127,15 +145,18 @@ The ACCEL_XOUT_H block starts the sensor data registers. A single 12-byte read f
 Before the burst read we switch back to bank 0, where the data registers live. The raw counts are signed 16-bit values whose full-scale span is 2^15; dividing by the configured range converts them to physical units (m/s² for the accelerometer, degrees for the gyroscope), and the bias offsets from calibration get subtracted here too.
 
 ```cpp
-lgI2cWriteByteData(handle, REG_BANK_SEL, 0x00);
+writeReg(REG_BANK_SEL, 0x00);
 int success = lgI2cReadI2CBlockData(handle, ACCEL_XOUT_H, data, 12);
+if (success < 0) {
+    return success;
+}
 
-uiAx = (int16_t)(data[0] << 8) | data[1];
-uiAy = (int16_t)(data[2] << 8) | data[3];
-uiAz = (int16_t)(data[4] << 8) | data[5];
-uiGx = (int16_t)(data[6] << 8) | data[7];
-uiGy = (int16_t)(data[8] << 8) | data[9];
-uiGz = (int16_t)(data[10] << 8) | data[11];
+uiAx = (int16_t) (((uint16_t) (uint8_t) data[0] << 8) | (uint8_t) data[1]);
+uiAy = (int16_t) (((uint16_t) (uint8_t) data[2] << 8) | (uint8_t) data[3]);
+uiAz = (int16_t) (((uint16_t) (uint8_t) data[4] << 8) | (uint8_t) data[5]);
+uiGx = (int16_t) (((uint16_t) (uint8_t) data[6] << 8) | (uint8_t) data[7]);
+uiGy = (int16_t) (((uint16_t) (uint8_t) data[8] << 8) | (uint8_t) data[9]);
+uiGz = (int16_t) (((uint16_t) (uint8_t) data[10] << 8) | (uint8_t) data[11]);
 
 ax = (uiAx / (32768.0f / accelScale) * G2MPSS) - accelOffset.x();
 ay = (uiAy / (32768.0f / accelScale) * G2MPSS) - accelOffset.y();
@@ -146,7 +167,7 @@ gy = (uiGy / (32768.0f / gyroScale) * DEG2RAD) - gyroOffset.y();
 gz = (uiGz / (32768.0f / gyroScale) * DEG2RAD) - gyroOffset.z();
 ```
 
-More on that bias I mentioned below
+More on that bias I mentioned below.
 
 ## Bias Calibration
 
@@ -180,7 +201,7 @@ IMUPublisher() : Node("imu") {
     heartbeat_pub_ = this->create_publisher<truckbot_msgs::msg::Heartbeat>("/health/heartbeat", 10);
     heartbeat_timer_ = this->create_wall_timer(
         1s, std::bind(&IMUPublisher::heartbeat_callback, this));
-    imu = std::make_shared<rpi5ICM20948>(deviceId);
+    imu = std::make_shared<ICM20948>(deviceId);
 }
 ```
 
