@@ -11,6 +11,13 @@ const projects = [
     descriptionFile: 'projects/truckbot_encoders.md'
   },
   {
+    title: 'Truckbot IMU',
+    image: 'images/icm20948/icm20948.png',
+    imageDescription: 'ICM 20948 9-DoF IMU',
+    page: 'truckbot_imu',
+    descriptionFile: 'projects/truckbot_imu.md'
+  },
+  {
     title: 'Drink Delivery Bot (WIP)',
     image: 'images/truckbot.gif',
     imageDescription: 'Drink Delivery Bot Delivering a Beverage',
