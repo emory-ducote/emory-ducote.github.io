@@ -65,6 +65,13 @@ const projects = [
     imageDescription: "Magnus i3 Printing UVA's Logo",
     page: 'printer',
     descriptionFile: 'projects/printer.md'
+  },
+  {
+    title: 'Side Notes',
+    image: 'images/side_notes.png',
+    imageDescription: 'Side Notes',
+    page: 'side_notes',
+    descriptionFile: 'projects/side_notes.md'
   }
 ];
 
@@ -181,5 +188,14 @@ window.addEventListener('DOMContentLoaded', () => {
   const hash = window.location.hash.replace('#', '');
   if (hash && projects.some(p => p.page === hash)) {
     renderProjectPage(hash);
+  }
+});
+
+// Re-render when the hash changes so in-article links between pages work
+window.addEventListener('hashchange', () => {
+  const hash = window.location.hash.replace('#', '');
+  if (hash && projects.some(p => p.page === hash)) {
+    renderProjectPage(hash);
+    window.scrollTo(0, 0);
   }
 });

@@ -49,7 +49,7 @@ $$
 
 it is useful to do some heavy filtering before trying to process all of those. As a first pass, its trivial to think about the speeds the vehicles will be going. We can expect that while on a racetrack with other vehicles, any object with a similar velocity to the ego is likely a valid track. We can use the `range_rate` value discussed earlier to do a filtering pass.
 
-```
+```cpp
 if (!(abs(track->track_range_rate) < odom->twist.twist.linear.x*vel_scalar))
 {
     return;

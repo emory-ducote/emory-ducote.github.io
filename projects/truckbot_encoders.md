@@ -30,8 +30,8 @@ Each motor contain quadrature encoders. The encoder is getting power from the 5V
 
 The following chunks of code are from the vehicle [source code](https://github.com/emory-ducote/truckbot/blob/60c08c0ceb4e2999cb8607cf415aae438494dc13/src/control/src/EncoderDriver.cpp#L46-L60).
 
-First we read the GPIO pins, assigning pinA as our most significant bit (MSB) and pinB as our least signicant bit (LSB).
-```
+First we read the GPIO pins through [lgpio](#side_notes), assigning pinA as our most significant bit (MSB) and pinB as our least signicant bit (LSB).
+```cpp
 void EncoderDriver::handleEdgeChange()
 {
     int MSB = lgGpioRead(handle, pinA);
@@ -39,12 +39,12 @@ void EncoderDriver::handleEdgeChange()
 ```
 
 We then shift our MSB one to the left and OR it with our LSB, storing it in `encoded`. For example, if our MSB was `1` and our LSB was `0`, this would result in an `currentEncoderRead` value of `0x10`.
-```
+```cpp
     int currentEncoderRead = (MSB << 1) | LSB;
 ```
 
 Then, we take our value from the previous reading, `lastEncoderRead`, shift it 2 to the left and OR it with our new value. Using our previous `encoded` example, if the previous reading was `0x11`, this would result in a `sum` of `0x1110`.
-```
+```cpp
     int encoderEdgeChange = (lastEncoderRead << 2) | currentEncoderRead;
 ```
 
@@ -63,7 +63,7 @@ This [truth table](https://www.google.com/url?sa=t&source=web&rct=j&url=http%3A%
 </div>
 
 Now given we have our `encoderEdgeChange` containing the old and new values, we can add or decrement the encoder counts accordingly:
-```
+```cpp
     if (encoderEdgeChange == 0b1101 || encoderEdgeChange == 0b0100 || encoderEdgeChange == 0b0010 || encoderEdgeChange == 0b1011)
         encoderTicks++;
     else if (encoderEdgeChange == 0b1110 || encoderEdgeChange == 0b0111 || encoderEdgeChange == 0b0001 || encoderEdgeChange == 0b1000)
@@ -74,7 +74,7 @@ Now given we have our `encoderEdgeChange` containing the old and new values, we 
 ```
 
 The full function:
-```
+```cpp
 void EncoderDriver::handleEdgeChange()
 {
     int MSB = lgGpioRead(handle, pinA);
@@ -107,7 +107,7 @@ So to go from encoder ticks to motor shaft rotations, we divide by `CPR * ticks 
 The following chunks of code are from the vehicle [source code](https://github.com/emory-ducote/truckbot/blob/d813ef681b5e30e45ca81086c19ae69f53e4584d/src/control/src/EncoderDriver.cpp#L62-L70):
 
 Given a `dt` (sampling rate), we can calculate the difference in encoder ticks over that time period and divide at like described. This gives us a value in unit `rotations`
-```
+```cpp
 float EncoderDriver::getWheelSpeeds(float dt)
 {
     float rotations = static_cast<float>(encoderTicks - lastEncoderTicks) 
@@ -115,17 +115,17 @@ float EncoderDriver::getWheelSpeeds(float dt)
 ```
 
 Then we convert that rotation count to `rad/s` by multiplying by 2pi and dividing by `dt`:
-```
+```cpp
     float omega  = (rotations * 2.0 * M_PI) / dt; // rad/s
 ```
 
 To get the velocity, we multiply by our wheel radius:
-```
+```cpp
 	float vel = omega  * wheelRadius; // m/s
 ```
 
 The full function:
-```
+```cpp
 float EncoderDriver::getWheelSpeeds(float dt)
 {
     float rotations = static_cast<float>(encoderTicks - lastEncoderTicks) 
