@@ -168,6 +168,9 @@ function renderProjectPage(proj) {
           <button class="back-to-projects">Back to Projects</button>
         `;
         document.querySelector('.back-to-projects').onclick = () => renderPage('projects');
+          if (window.hljs) {
+            window.hljs.highlightAll();
+          }
           // Trigger MathJax typesetting for LaTeX rendering
           if (window.MathJax && window.MathJax.typesetPromise) {
             window.MathJax.typesetPromise([bodyContent]);
