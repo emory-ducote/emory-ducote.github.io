@@ -4,6 +4,13 @@ const bodyContent = document.getElementById('bodyContent');
 
 const projects = [
   {
+    title: 'Truckbot EKF',
+    image: 'images/ekf_covariance.gif',
+    imageDescription: 'ICM 20948 9-DoF IMU',
+    page: 'truckbot_ekf',
+    descriptionFile: 'projects/truckbot_ekf.md'
+  },
+  {
     title: 'Truckbot IMU',
     image: 'images/icm20948/axis_display.gif',
     imageDescription: 'ICM 20948 9-DoF IMU',
